@@ -101,6 +101,68 @@ services:
     profiles:
       - mock
 
+  # Tempo - Distributed tracing backend
+  tempo:
+    image: grafana/tempo:2.5.0
+    container_name: rag-tempo
+    command: ["-config.file=/etc/tempo.yaml"]
+    volumes:
+      - ./docker/tempo.yaml:/etc/tempo.yaml:ro
+      - tempo_data:/var/tempo
+    ports:
+      - "3200:3200"   # Tempo HTTP (query API)
+      - "4317:4317"   # OTLP gRPC receiver
+      - "4318:4318"   # OTLP HTTP receiver
+      - "9411:9411"   # Zipkin receiver
+    networks:
+      - rag-network
+    profiles:
+      - observability
+
+  # Prometheus - Metrics collection
+  prometheus:
+    image: prom/prometheus:v2.52.0
+    container_name: rag-prometheus
+    command:
+      - "--config.file=/etc/prometheus/prometheus.yml"
+      - "--storage.tsdb.path=/prometheus"
+      - "--web.console.libraries=/usr/share/prometheus/console_libraries"
+      - "--web.console.templates=/usr/share/prometheus/consoles"
+      - "--web.enable-lifecycle"
+    volumes:
+      - ./docker/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - prometheus_data:/prometheus
+    ports:
+      - "9090:9090"
+    networks:
+      - rag-network
+    profiles:
+      - observability
+
+  # Grafana - Visualization
+  grafana:
+    image: grafana/grafana:10.3.0
+    container_name: rag-grafana
+    environment:
+      GF_SECURITY_ADMIN_USER: admin
+      GF_SECURITY_ADMIN_PASSWORD: admin
+      GF_USERS_ALLOW_SIGN_UP: "false"
+      GF_INSTALL_PLUGINS: "grafana-tempo-datasource"
+    volumes:
+      - ./docker/grafana-datasources.yaml:/etc/grafana/provisioning/datasources/datasources.yaml:ro
+      - ./docker/grafana-dashboards.yaml:/etc/grafana/provisioning/dashboards/dashboards.yaml:ro
+      - ./docker/dashboards:/var/lib/grafana/dashboards:ro
+      - grafana_data:/var/lib/grafana
+    ports:
+      - "3000:3000"
+    depends_on:
+      - tempo
+      - prometheus
+    networks:
+      - rag-network
+    profiles:
+      - observability
+
   # API Service
   api:
     build:
@@ -117,6 +179,9 @@ services:
       MOCK_LLM_ENABLED: "false"
       DEBUG: "true"
       LOG_LEVEL: "DEBUG"
+      # Observability
+      OTEL_EXPORTER_OTLP_ENDPOINT: http://tempo:4317
+      OTEL_EXPORTER_OTLP_INSECURE: "true"
     depends_on:
       postgres:
         condition: service_healthy
@@ -124,6 +189,8 @@ services:
         condition: service_healthy
       ollama:
         condition: service_healthy
+      tempo:
+        condition: service_started
     volumes:
       - ./src:/app/src:ro
       - ./pyproject.toml:/app/pyproject.toml:ro
@@ -146,6 +213,9 @@ services:
       MOCK_LLM_ENABLED: "true"
       DEBUG: "true"
       LOG_LEVEL: "DEBUG"
+      # Observability
+      OTEL_EXPORTER_OTLP_ENDPOINT: http://tempo:4317
+      OTEL_EXPORTER_OTLP_INSECURE: "true"
     depends_on:
       postgres:
         condition: service_healthy
@@ -153,6 +223,8 @@ services:
         condition: service_healthy
       mock-llm:
         condition: service_healthy
+      tempo:
+        condition: service_started
     volumes:
       - ./src:/app/src:ro
       - ./pyproject.toml:/app/pyproject.toml:ro
@@ -165,6 +237,9 @@ volumes:
   postgres_data:
   redis_data:
   ollama_data:
+  tempo_data:
+  prometheus_data:
+  grafana_data:
 
 networks:
   rag-network:

@@ -1,0 +1,49 @@
+# Prometheus Configuration for RAG Assistant
+# Scrapes metrics from API, Tempo, and itself
+
+global:
+  scrape_interval: 15s
+  evaluation_interval: 15s
+  external_labels:
+    cluster: rag-assistant
+    environment: development
+
+scrape_configs:
+  # Prometheus self-monitoring
+  - job_name: "prometheus"
+    static_configs:
+      - targets: ["localhost:9090"]
+
+  # RAG Assistant API metrics
+  - job_name: "rag-api"
+    static_configs:
+      - targets: ["api:8000"]
+    metrics_path: "/metrics"
+    scrape_interval: 10s
+
+  # Tempo metrics
+  - job_name: "tempo"
+    static_configs:
+      - targets: ["tempo:3200"]
+    metrics_path: "/metrics"
+    scrape_interval: 30s
+
+  # Node Exporter (if available)
+  - job_name: "node-exporter"
+    static_configs:
+      - targets: ["host.docker.internal:9100"]
+    scrape_interval: 30s
+
+  # cAdvisor (container metrics)
+  - job_name: "cadvisor"
+    static_configs:
+      - targets: ["host.docker.internal:8080"]
+    scrape_interval: 30s
+
+# Alerting rules (optional)
+rule_files:
+  - "alerts/*.yml"
+
+# Remote write (for long-term storage, optional)
+# remote_write:
+#   - url: "http://thanos:10901/receive"

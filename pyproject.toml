@@ -19,6 +19,17 @@ dependencies = [
     "pypdf>=5.0.0",
     "tenacity>=8.5.0",
     "structlog>=25.1.0",
+    # Observability
+    "opentelemetry-api>=1.26.0",
+    "opentelemetry-sdk>=1.26.0",
+    "opentelemetry-exporter-otlp>=1.26.0",
+    "opentelemetry-instrumentation-fastapi>=0.46b0",
+    "opentelemetry-instrumentation-httpx>=0.46b0",
+    "opentelemetry-instrumentation-psycopg2>=0.46b0",
+    "opentelemetry-instrumentation-redis>=0.46b0",
+    "opentelemetry-instrumentation-sqlalchemy>=0.46b0",
+    "opentelemetry-propagator-b3>=1.26.0",
+    "prometheus-client>=0.20.0",
 ]
 
 [project.optional-dependencies]

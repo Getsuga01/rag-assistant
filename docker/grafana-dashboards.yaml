@@ -1,0 +1,15 @@
+# Grafana Dashboard Provisioning for RAG Assistant
+# Automatically loads dashboards from the dashboards directory
+
+apiVersion: 1
+
+providers:
+  - name: "RAG Assistant Dashboards"
+    orgId: 1
+    folder: "RAG Assistant"
+    type: file
+    disableDeletion: false
+    updateIntervalSeconds: 30
+    allowUiUpdates: true
+    options:
+      path: /var/lib/grafana/dashboards
