@@ -125,9 +125,57 @@ pytest
 # Run with coverage
 pytest --cov=src/rag_assistant --cov-report=html
 
-# Run specific test module
+# Run specific test modules
 pytest tests/ingestion/test_chunker.py -v
+pytest tests/eval/test_evaluator.py -v
+pytest tests/billing/test_quota.py -v
+
+# Run evaluation (requires services)
+pytest tests/eval/ -v -m "not integration"
 ```
+
+## Evaluation (Golden Set)
+
+The golden-set evaluation system runs automated regression tests against a curated set of questions with expected answers and sources.
+
+```bash
+# Run evaluation via API
+curl -X POST http://localhost:8000/api/v1/eval/run \
+  -H "Content-Type: application/json" \
+  -d '{"user_id": "eval-user"}'
+
+# Run with custom golden set
+curl -X POST http://localhost:8000/api/v1/eval/run \
+  -H "Content-Type: application/json" \
+  -d '{"golden_set_path": "tests/fixtures/golden_set.json", "user_id": "eval-user"}'
+```
+
+Evaluation thresholds (configurable via env):
+- `EVAL_SOURCE_RECALL_THRESHOLD`: Minimum source recall (default 0.80)
+- `EVAL_ANSWER_CORRECTNESS_THRESHOLD`: Minimum answer correctness (default 0.75)
+
+CI fails if either threshold is not met.
+
+## Cost Tracking & Quotas
+
+```bash
+# Check user billing
+curl http://localhost:8000/api/v1/billing/test-user
+
+# Check quota status
+curl http://localhost:8000/api/v1/billing/test-user/quota
+
+# Estimate cost
+curl -X POST http://localhost:8000/api/v1/billing/estimate \
+  -H "Content-Type: application/json" \
+  -d '{"input_tokens": 1000, "output_tokens": 500}'
+```
+
+Quota enforcement returns `429 Too Many Requests` with headers:
+- `X-RateLimit-Limit`
+- `X-RateLimit-Remaining`
+- `X-RateLimit-Reset`
+- `Retry-After`
 
 ## Linting & Type Checking
 
