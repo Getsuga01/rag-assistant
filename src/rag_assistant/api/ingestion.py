@@ -2,7 +2,7 @@
 
 from uuid import UUID
 
-from fastapi import APIRouter, File, HTTPException, UploadFile, status
+from fastapi import APIRouter, File, Form, HTTPException, UploadFile, status
 from pydantic import BaseModel, Field
 
 router = APIRouter(prefix="/documents", tags=["ingestion"])
@@ -43,10 +43,10 @@ class IngestionStatusResponse(BaseModel):
 @router.post("", response_model=DocumentResponse, status_code=status.HTTP_202_ACCEPTED)
 async def ingest_document(
     file: UploadFile = File(...),
-    title: str = Field(..., min_length=1, max_length=500),
-    source: str | None = None,
-    tags: str = "",  # comma-separated
-    user_id: str = Field(..., description="User identifier"),
+    title: str = Form(..., min_length=1, max_length=500),
+    source: str | None = Form(None),
+    tags: str = Form("", description="Comma-separated tags"),
+    user_id: str = Form(..., description="User identifier"),
 ) -> DocumentResponse:
     """
     Ingest a document for RAG.
