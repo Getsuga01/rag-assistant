@@ -7,8 +7,20 @@ This module provides the complete document ingestion pipeline:
 - Storage: Store chunks with embeddings in PostgreSQL + pgvector
 """
 
-from rag_assistant.ingestion.chunker import DocumentChunker, SemanticChunker, create_chunker, create_semantic_chunker
-from rag_assistant.ingestion.embedder import Embedder, MockEmbedder, OllamaEmbedder, SentenceTransformerEmbedder, get_embedder, get_global_embedder
+from rag_assistant.ingestion.chunker import (
+    DocumentChunker,
+    SemanticChunker,
+    create_chunker,
+    create_semantic_chunker,
+)
+from rag_assistant.ingestion.embedder import (
+    Embedder,
+    MockEmbedder,
+    OllamaEmbedder,
+    SentenceTransformerEmbedder,
+    get_embedder,
+    get_global_embedder,
+)
 from rag_assistant.ingestion.models import (
     Chunk,
     ChunkMetadata,
@@ -23,8 +35,20 @@ from rag_assistant.ingestion.models import (
     SimilaritySearchResponse,
     SimilaritySearchResult,
 )
-from rag_assistant.ingestion.parser import DocumentParser, MarkdownParser, PdfParser, TextParser, get_parser_factory, parse_document
-from rag_assistant.ingestion.pipeline import IngestionPipeline, ingest_document, ingest_file, similarity_search
+from rag_assistant.ingestion.parser import (
+    DocumentParser,
+    MarkdownParser,
+    PdfParser,
+    TextParser,
+    get_parser_factory,
+    parse_document,
+)
+from rag_assistant.ingestion.pipeline import (
+    IngestionPipeline,
+    ingest_document,
+    ingest_file,
+    similarity_search,
+)
 
 __all__ = [
     # Models

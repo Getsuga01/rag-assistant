@@ -2,29 +2,21 @@
 
 import logging
 from contextlib import asynccontextmanager
-from typing import List, Optional
 from uuid import UUID, uuid4
 
 from sqlalchemy import select
-from sqlalchemy.dialects.postgresql import insert
-from sqlalchemy.ext.asyncio import AsyncSession
-from pgvector.sqlalchemy import Vector
 
 from rag_assistant.core.config import settings
 from rag_assistant.db.session import get_db_session_context
 from rag_assistant.ingestion.chunker import DocumentChunker, create_chunker
 from rag_assistant.ingestion.embedder import Embedder, get_global_embedder
 from rag_assistant.ingestion.models import (
-    Chunk,
     ChunkMetadata,
     ChunkRecord,
     DocumentMetadata,
     DocumentRecord,
     IngestedDocument,
-    IngestionRequest,
     IngestionResponse,
-    SimilaritySearchRequest,
-    SimilaritySearchResponse,
     SimilaritySearchResult,
 )
 from rag_assistant.ingestion.parser import DocumentParser, parse_document
@@ -37,9 +29,9 @@ class IngestionPipeline:
 
     def __init__(
         self,
-        parser: Optional[DocumentParser] = None,
-        chunker: Optional[DocumentChunker] = None,
-        embedder: Optional[Embedder] = None,
+        parser: DocumentParser | None = None,
+        chunker: DocumentChunker | None = None,
+        embedder: Embedder | None = None,
     ) -> None:
         """
         Initialize the ingestion pipeline.
@@ -112,7 +104,7 @@ class IngestionPipeline:
                 logger.info("Generated %d embeddings", len(embeddings))
 
                 # Store chunks with embeddings
-                for i, (chunk, embedding) in enumerate(zip(chunks, embeddings)):
+                for i, (chunk, embedding) in enumerate(zip(chunks, embeddings, strict=True)):
                     chunk_record = ChunkRecord(
                         id=uuid4(),
                         document_id=document_id,
@@ -176,10 +168,10 @@ class IngestionPipeline:
         self,
         query: str,
         k: int = 5,
-        user_id: Optional[str] = None,
-        filter_tags: Optional[List[str]] = None,
-        similarity_threshold: Optional[float] = None,
-    ) -> List[IngestedDocument]:
+        user_id: str | None = None,
+        filter_tags: list[str] | None = None,
+        similarity_threshold: float | None = None,
+    ) -> list[IngestedDocument]:
         """
         Perform similarity search on ingested documents.
 
@@ -269,10 +261,10 @@ class IngestionPipeline:
         self,
         query: str,
         k: int = 5,
-        user_id: Optional[str] = None,
-        filter_tags: Optional[List[str]] = None,
-        similarity_threshold: Optional[float] = None,
-    ) -> List[SimilaritySearchResult]:
+        user_id: str | None = None,
+        filter_tags: list[str] | None = None,
+        similarity_threshold: float | None = None,
+    ) -> list[SimilaritySearchResult]:
         """
         Perform similarity search returning results with scores.
 
@@ -348,7 +340,7 @@ class IngestionPipeline:
 
             return results
 
-    async def get_document(self, document_id: UUID) -> Optional[DocumentRecord]:
+    async def get_document(self, document_id: UUID) -> DocumentRecord | None:
         """Get a document by ID."""
         async with self._session() as session:
             stmt = select(DocumentRecord).where(DocumentRecord.id == document_id)
@@ -360,7 +352,7 @@ class IngestionPipeline:
         user_id: str,
         limit: int = 20,
         offset: int = 0,
-    ) -> List[DocumentRecord]:
+    ) -> list[DocumentRecord]:
         """List documents for a user."""
         async with self._session() as session:
             stmt = (
@@ -404,7 +396,7 @@ class IngestionPipeline:
 async def ingest_document(
     content: str,
     metadata: DocumentMetadata,
-    pipeline: Optional[IngestionPipeline] = None,
+    pipeline: IngestionPipeline | None = None,
 ) -> IngestionResponse:
     """Convenience function to ingest a document."""
     pipeline = pipeline or IngestionPipeline()
@@ -415,7 +407,7 @@ async def ingest_file(
     file_content: bytes,
     filename: str,
     metadata: DocumentMetadata,
-    pipeline: Optional[IngestionPipeline] = None,
+    pipeline: IngestionPipeline | None = None,
 ) -> IngestionResponse:
     """Convenience function to ingest a file."""
     pipeline = pipeline or IngestionPipeline()
@@ -425,9 +417,9 @@ async def ingest_file(
 async def similarity_search(
     query: str,
     k: int = 5,
-    user_id: Optional[str] = None,
-    pipeline: Optional[IngestionPipeline] = None,
-) -> List[IngestedDocument]:
+    user_id: str | None = None,
+    pipeline: IngestionPipeline | None = None,
+) -> list[IngestedDocument]:
     """Convenience function for similarity search."""
     pipeline = pipeline or IngestionPipeline()
     return await pipeline.similarity_search(query, k, user_id)

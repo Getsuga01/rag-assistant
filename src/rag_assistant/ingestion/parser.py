@@ -3,11 +3,8 @@
 import io
 import logging
 from abc import ABC, abstractmethod
-from typing import BinaryIO
 
 from pypdf import PdfReader
-
-from rag_assistant.core.config import settings
 
 logger = logging.getLogger(__name__)
 

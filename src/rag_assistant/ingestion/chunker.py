@@ -2,7 +2,7 @@
 
 import logging
 import re
-from typing import Generator
+from collections.abc import Generator
 from uuid import uuid4
 
 from rag_assistant.core.config import settings

@@ -2,7 +2,6 @@
 
 import logging
 from abc import ABC, abstractmethod
-from typing import List
 
 import httpx
 from sentence_transformers import SentenceTransformer
@@ -16,12 +15,12 @@ class Embedder(ABC):
     """Abstract base class for text embedders."""
 
     @abstractmethod
-    def embed(self, texts: List[str]) -> List[List[float]]:
+    def embed(self, texts: list[str]) -> list[list[float]]:
         """Generate embeddings for a list of texts."""
         pass
 
     @abstractmethod
-    def embed_query(self, query: str) -> List[float]:
+    def embed_query(self, query: str) -> list[float]:
         """Generate embedding for a single query."""
         pass
 
@@ -60,7 +59,7 @@ class SentenceTransformerEmbedder(Embedder):
             logger.info("Model loaded, embedding dimension: %d", self._dimension)
         return self._model
 
-    def embed(self, texts: List[str]) -> List[List[float]]:
+    def embed(self, texts: list[str]) -> list[list[float]]:
         """
         Generate embeddings for a list of texts.
 
@@ -92,7 +91,7 @@ class SentenceTransformerEmbedder(Embedder):
         logger.debug("Generated %d embeddings of dimension %d", len(all_embeddings), self._dimension)
         return all_embeddings
 
-    def embed_query(self, query: str) -> List[float]:
+    def embed_query(self, query: str) -> list[float]:
         """
         Generate embedding for a single query.
 
@@ -135,7 +134,7 @@ class OllamaEmbedder(Embedder):
 
         logger.info("Initializing OllamaEmbedder: %s@%s", self.model_name, self.base_url)
 
-    def embed(self, texts: List[str]) -> List[List[float]]:
+    def embed(self, texts: list[str]) -> list[list[float]]:
         """Generate embeddings using Ollama API."""
         if not texts:
             return []
@@ -149,7 +148,7 @@ class OllamaEmbedder(Embedder):
 
         return all_embeddings
 
-    def _embed_single(self, text: str) -> List[float]:
+    def _embed_single(self, text: str) -> list[float]:
         """Embed a single text using Ollama."""
         url = f"{self.base_url}/api/embeddings"
         payload = {
@@ -171,7 +170,7 @@ class OllamaEmbedder(Embedder):
             logger.error("Ollama embedding request failed: %s", e)
             raise RuntimeError(f"Failed to get embedding from Ollama: {e}") from e
 
-    def embed_query(self, query: str) -> List[float]:
+    def embed_query(self, query: str) -> list[float]:
         """Generate embedding for a query."""
         return self._embed_single(query)
 
@@ -189,10 +188,10 @@ class MockEmbedder(Embedder):
         self._dimension = dimension
         logger.info("Initializing MockEmbedder with dimension: %d", dimension)
 
-    def embed(self, texts: List[str]) -> List[List[float]]:
+    def embed(self, texts: list[str]) -> list[list[float]]:
         """Generate deterministic mock embeddings."""
         embeddings = []
-        for i, text in enumerate(texts):
+        for _i, text in enumerate(texts):
             # Create deterministic embedding based on text hash
             import hashlib
             hash_val = int(hashlib.md5(text.encode()).hexdigest(), 16)
@@ -200,7 +199,7 @@ class MockEmbedder(Embedder):
             embeddings.append(embedding)
         return embeddings
 
-    def embed_query(self, query: str) -> List[float]:
+    def embed_query(self, query: str) -> list[float]:
         """Generate mock embedding for query."""
         return self.embed([query])[0]
 

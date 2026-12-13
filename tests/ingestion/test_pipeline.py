@@ -114,10 +114,10 @@ class TestIngestionPipeline:
             mock_get_session.return_value = mock_session_cm
 
             with patch.object(pipeline.embedder, "embed") as mock_embed:
-                mock_embed.return_value = [[0.1] * 384, [0.2] * 384]  # Two chunks
+                mock_embed.return_value = [[0.1] * 384]  # One chunk for short text
 
                 document = await pipeline.ingest(
-                    content="First chunk content. Second chunk content.",
+                    content="First chunk content.",
                     metadata=sample_metadata,
                 )
 

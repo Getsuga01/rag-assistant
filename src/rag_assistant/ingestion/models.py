@@ -1,10 +1,11 @@
 """Data models for document ingestion pipeline."""
 
 from datetime import datetime
+from enum import StrEnum
 from typing import Any
 from uuid import UUID, uuid4
 
-from pydantic import BaseModel, Field, ConfigDict
+from pydantic import BaseModel, ConfigDict, Field
 
 
 class DocumentMetadata(BaseModel):
@@ -135,10 +136,7 @@ class SimilaritySearchResponse(BaseModel):
     total_results: int
 
 
-from enum import Enum
-
-
-class DocumentStatus(str, Enum):
+class DocumentStatus(StrEnum):
     """Document ingestion status."""
 
     PENDING = "pending"
