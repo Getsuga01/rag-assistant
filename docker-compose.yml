@@ -1,0 +1,171 @@
+version: "3.9"
+
+services:
+  # PostgreSQL with pgvector extension
+  postgres:
+    image: pgvector/pgvector:pg16
+    container_name: rag-postgres
+    environment:
+      POSTGRES_USER: rag_user
+      POSTGRES_PASSWORD: rag_password
+      POSTGRES_DB: rag_db
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+      - ./docker/init-db.sql:/docker-entrypoint-initdb.d/init-db.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U rag_user -d rag_db"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks:
+      - rag-network
+
+  # Redis for caching and rate limiting
+  redis:
+    image: redis:7-alpine
+    container_name: rag-redis
+    ports:
+      - "6379:6379"
+    volumes:
+      - redis_data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks:
+      - rag-network
+
+  # Ollama for local LLM inference
+  ollama:
+    image: ollama/ollama:latest
+    container_name: rag-ollama
+    ports:
+      - "11434:11434"
+    volumes:
+      - ollama_data:/root/.ollama
+    environment:
+      OLLAMA_HOST: 0.0.0.0
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:11434/api/tags"]
+      interval: 30s
+      timeout: 10s
+      retries: 5
+    networks:
+      - rag-network
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: all
+              capabilities: [gpu]
+
+  # Mock LLM service (for testing without GPU/heavy model)
+  mock-llm:
+    image: python:3.11-slim
+    container_name: rag-mock-llm
+    working_dir: /app
+    command: >
+      sh -c "pip install fastapi uvicorn --quiet &&
+             python -c '
+             from fastapi import FastAPI
+             from pydantic import BaseModel
+             import uvicorn
+             app = FastAPI()
+             class ChatRequest(BaseModel):
+                 model: str
+                 messages: list
+                 stream: bool = False
+             class ChatResponse(BaseModel):
+                 model: str
+                 message: dict
+                 done: bool = True
+             @app.post(\"/api/chat\")
+             async def chat(req: ChatRequest):
+                 return ChatResponse(
+                     model=req.model,
+                     message={\"role\": \"assistant\", \"content\": \"This is a mock response from the RAG assistant.\"}
+                 )
+             @app.get(\"/api/tags\")
+             async def tags():
+                 return {\"models\": [{\"name\": \"mock-model\", \"size\": 0}]}
+             uvicorn.run(app, host=\"0.0.0.0\", port=11434)
+             '"
+    ports:
+      - "11435:11434"
+    networks:
+      - rag-network
+    profiles:
+      - mock
+
+  # API Service
+  api:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: rag-api
+    ports:
+      - "8000:8000"
+    environment:
+      DATABASE_URL: postgresql://rag_user:rag_password@postgres:5432/rag_db
+      REDIS_URL: redis://redis:6379/0
+      OLLAMA_BASE_URL: http://ollama:11434
+      LLM_PROVIDER: ollama
+      MOCK_LLM_ENABLED: "false"
+      DEBUG: "true"
+      LOG_LEVEL: "DEBUG"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      ollama:
+        condition: service_healthy
+    volumes:
+      - ./src:/app/src:ro
+      - ./pyproject.toml:/app/pyproject.toml:ro
+    networks:
+      - rag-network
+
+  # API with Mock LLM (alternative profile)
+  api-mock:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: rag-api-mock
+    ports:
+      - "8001:8000"
+    environment:
+      DATABASE_URL: postgresql://rag_user:rag_password@postgres:5432/rag_db
+      REDIS_URL: redis://redis:6379/0
+      OLLAMA_BASE_URL: http://mock-llm:11434
+      LLM_PROVIDER: mock
+      MOCK_LLM_ENABLED: "true"
+      DEBUG: "true"
+      LOG_LEVEL: "DEBUG"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      mock-llm:
+        condition: service_healthy
+    volumes:
+      - ./src:/app/src:ro
+      - ./pyproject.toml:/app/pyproject.toml:ro
+    networks:
+      - rag-network
+    profiles:
+      - mock
+
+volumes:
+  postgres_data:
+  redis_data:
+  ollama_data:
+
+networks:
+  rag-network:
+    driver: bridge

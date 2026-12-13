@@ -1,0 +1,42 @@
+[
+  {
+    "id": "gs-1",
+    "question": "What is the capital of Brazil?",
+    "expected_answer": "The capital of Brazil is Brasília.",
+    "expected_sources": ["doc-1"],
+    "category": "geography",
+    "difficulty": "easy"
+  },
+  {
+    "id": "gs-2",
+    "question": "What is the largest planet in our solar system?",
+    "expected_answer": "Jupiter is the largest planet in our solar system.",
+    "expected_sources": ["doc-2"],
+    "category": "astronomy",
+    "difficulty": "easy"
+  },
+  {
+    "id": "gs-3",
+    "question": "Explain the theory of relativity in simple terms.",
+    "expected_answer": "The theory of relativity, developed by Albert Einstein, states that the laws of physics are the same for all non-accelerating observers and that the speed of light in a vacuum is constant.",
+    "expected_sources": ["doc-3"],
+    "category": "physics",
+    "difficulty": "medium"
+  },
+  {
+    "id": "gs-4",
+    "question": "What are the main components of a RAG system?",
+    "expected_answer": "A RAG system consists of three main components: a retriever that finds relevant documents, an embedder that converts text to vectors, and a generator (LLM) that produces answers using retrieved context.",
+    "expected_sources": ["doc-4"],
+    "category": "ai",
+    "difficulty": "medium"
+  },
+  {
+    "id": "gs-5",
+    "question": "How does pgvector enable similarity search?",
+    "expected_answer": "pgvector is a PostgreSQL extension that adds vector data type and similarity search operators. It stores embeddings as vectors and supports indexing with IVFFlat or HNSW for efficient cosine similarity, inner product, or L2 distance searches.",
+    "expected_sources": ["doc-5"],
+    "category": "database",
+    "difficulty": "hard"
+  }
+]
