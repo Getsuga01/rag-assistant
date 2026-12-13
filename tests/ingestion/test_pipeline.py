@@ -1,15 +1,16 @@
 """Tests for Document Ingestion Pipeline."""
 
-import pytest
 from unittest.mock import AsyncMock, MagicMock, patch
 from uuid import uuid4
 
-from rag_assistant.ingestion.pipeline import IngestionPipeline
+import pytest
+
 from rag_assistant.ingestion.models import (
+    ChunkMetadata,
     DocumentMetadata,
     IngestedDocument,
-    ChunkMetadata,
 )
+from rag_assistant.ingestion.pipeline import IngestionPipeline
 
 
 class TestIngestionPipeline:
@@ -88,7 +89,7 @@ class TestIngestionPipeline:
                     ]
 
                     # Ingest document
-                    document = await pipeline.ingest(
+                    _document = await pipeline.ingest(
                         content="The capital of Brazil is Brasília.",
                         metadata=sample_metadata,
                     )

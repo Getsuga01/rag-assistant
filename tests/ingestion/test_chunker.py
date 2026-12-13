@@ -1,10 +1,11 @@
 """Tests for Document Chunker."""
 
-import pytest
 from uuid import uuid4
 
-from rag_assistant.ingestion.chunker import DocumentChunker, Chunk
-from rag_assistant.ingestion.models import DocumentMetadata, ChunkMetadata
+import pytest
+
+from rag_assistant.ingestion.chunker import Chunk, DocumentChunker
+from rag_assistant.ingestion.models import ChunkMetadata, DocumentMetadata
 
 
 class TestDocumentChunker:
@@ -49,8 +50,8 @@ class TestDocumentChunker:
         # Verify overlap
         for i in range(1, len(chunks)):
             # Each chunk should overlap with previous
-            prev_end = chunks[i - 1].content[-20:]  # overlap size
-            curr_start = chunks[i].content[:20]
+            _prev_end = chunks[i - 1].content[-20:]  # overlap size
+            _curr_start = chunks[i].content[:20]
             # Note: exact overlap depends on word boundaries
 
     def test_chunk_preserves_metadata(

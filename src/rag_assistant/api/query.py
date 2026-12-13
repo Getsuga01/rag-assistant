@@ -1,50 +1,41 @@
 """Query API Endpoints - RAG Query Pipeline."""
 
-from fastapi import APIRouter, HTTPException, status
-from pydantic import BaseModel, Field
+import logging
 
-from rag_assistant.core.config import settings
+from fastapi import APIRouter, Depends, HTTPException, status
+
+from rag_assistant.query.guardrails import Guardrails
+from rag_assistant.query.models import (
+    GuardrailVerdict,
+    QueryRequest,
+    QueryResponse,
+    ScanInputRequest,
+    ScanOutputRequest,
+)
+from rag_assistant.query.router import QueryRouter
+
+logger = logging.getLogger(__name__)
 
 router = APIRouter(prefix="/query", tags=["query"])
 
 
-class QueryRequest(BaseModel):
-    """Request model for RAG query."""
-
-    question: str = Field(..., min_length=1, max_length=2000, description="User question")
-    user_id: str = Field(..., description="User identifier for cost tracking")
-    top_k: int | None = Field(default=None, ge=1, le=20, description="Number of chunks to retrieve")
-    include_citations: bool = True
+# Dependency to get QueryRouter
+async def get_query_router() -> QueryRouter:
+    """Get QueryRouter instance."""
+    return QueryRouter()
 
 
-class Citation(BaseModel):
-    """Citation model for source references."""
-
-    document_id: str
-    chunk_id: str
-    content: str
-    score: float
-
-
-class QueryResponse(BaseModel):
-    """Response model for RAG query."""
-
-    answer: str
-    citations: list[Citation] = []
-    cost_estimate: float = 0.0
-    tokens_used: int = 0
-    guardrail_verdict: str = "passed"
-
-
-class GuardrailVerdict(BaseModel):
-    """Guardrail verdict model."""
-
-    blocked: bool
-    reasons: list[str] = []
+# Dependency to get Guardrails
+async def get_guardrails() -> Guardrails:
+    """Get Guardrails instance."""
+    return Guardrails()
 
 
 @router.post("", response_model=QueryResponse, status_code=status.HTTP_200_OK)
-async def query_rag(request: QueryRequest) -> QueryResponse:
+async def query_rag(
+    request: QueryRequest,
+    query_router: QueryRouter = Depends(get_query_router),
+) -> QueryResponse:
     """
     Process a RAG query with guardrails.
 
@@ -55,34 +46,46 @@ async def query_rag(request: QueryRequest) -> QueryResponse:
     4. Output guardrail scan (PII redaction, citation validation)
     5. Cost tracking
     """
-    # TODO: Implement full RAG pipeline
-    # For now, return a mock response
-
-    if settings.mock_llm_enabled:
-        return QueryResponse(
-            answer=settings.mock_llm_response,
-            citations=[],
-            cost_estimate=0.0,
-            tokens_used=0,
-            guardrail_verdict="passed",
+    try:
+        response = await query_router.query_rag(
+            question=request.question,
+            user_id=request.user_id,
+            top_k=request.top_k,
+            filter_tags=request.filter_tags,
+            include_citations=request.include_citations,
         )
-
-    # Placeholder for actual implementation
-    raise HTTPException(
-        status_code=status.HTTP_501_NOT_IMPLEMENTED,
-        detail="RAG query pipeline not yet implemented",
-    )
+        return response
+    except Exception as e:
+        logger.error("Query failed for user %s: %s", request.user_id, e)
+        raise HTTPException(
+            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            detail=f"Query processing failed: {str(e)}",
+        ) from e
 
 
 @router.post("/guardrails/scan-input", response_model=GuardrailVerdict)
-async def scan_input(text: str) -> GuardrailVerdict:
+async def scan_input(
+    request: ScanInputRequest,
+    guardrails: Guardrails = Depends(get_guardrails),
+) -> GuardrailVerdict:
     """Scan user input for prompt injection and PII."""
-    # TODO: Implement input guardrails
-    return GuardrailVerdict(blocked=False, reasons=[])
+    verdict = guardrails.scan_input(request.text)
+    return GuardrailVerdict(
+        blocked=verdict.blocked,
+        reasons=verdict.reasons,
+        redacted_text=verdict.redacted_text,
+    )
 
 
 @router.post("/guardrails/scan-output", response_model=GuardrailVerdict)
-async def scan_output(text: str, citations: list[Citation]) -> GuardrailVerdict:
+async def scan_output(
+    request: ScanOutputRequest,
+    guardrails: Guardrails = Depends(get_guardrails),
+) -> GuardrailVerdict:
     """Scan LLM output for PII and citation validity."""
-    # TODO: Implement output guardrails
-    return GuardrailVerdict(blocked=False, reasons=[])
+    verdict = guardrails.scan_output(request.text, request.citations)
+    return GuardrailVerdict(
+        blocked=verdict.blocked,
+        reasons=verdict.reasons,
+        redacted_text=verdict.redacted_text,
+    )

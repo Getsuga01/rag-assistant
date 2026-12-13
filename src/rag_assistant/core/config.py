@@ -96,4 +96,9 @@ def get_settings() -> Settings:
     return Settings()
 
 
+def reset_settings() -> None:
+    """Reset the cached settings (for testing)."""
+    get_settings.cache_clear()
+
+
 settings = get_settings()
